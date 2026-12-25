@@ -12,7 +12,9 @@ COPY wordfinder ./wordfinder
 RUN uv sync --locked --no-dev --no-editable --no-cache
 
 FROM base
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
+# pip wird zur Laufzeit nicht gebraucht und bringt eigene, gealterte Pakete mit.
+RUN pip uninstall -y --root-user-action=ignore pip \
+    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
     && install -d -o app -g app /data
 COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
