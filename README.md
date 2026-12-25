@@ -63,7 +63,9 @@ aus `.env` sind in [.env.example](.env.example) beschrieben. Statt `WF_ADMIN_PAS
   startet den Vergleich neu.
 - Suchdienste kennen kein `*`. Aus `Geotextil*` wird dort die Suche nach `Geotextil`.
 - `robots.txt`, `Crawl-delay` und `Retry-After` werden beachtet; zwischen zwei Abrufen desselben
-  Servers liegen mindestens 2 Sekunden, bei GDELT 6.
+  Servers liegen mindestens 2 Sekunden, bei GDELT 10.
+- GDELT ist kostenlos und weist Anfragen zeitweise ab. Wordfinder versucht es dann mit wachsendem
+  Abstand erneut; als Auffälligkeit erscheint erst ein Ausfall von rund zehn Stunden.
 - Interne Netzwerkadressen sind als Ziel gesperrt, auch über Weiterleitungen oder DNS-Tricks. Mit
   `WF_OUTBOUND_PROXY` muss auch der Proxy interne Ziele sperren, denn er löst die Namen selbst auf.
 - Die Nutzungsbedingungen einer Quelle prüft das Programm nicht. Google News etwa erlaubt seine

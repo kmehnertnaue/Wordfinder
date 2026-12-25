@@ -21,8 +21,11 @@ log = logging.getLogger(__name__)
 
 DAY = 86400
 TICK = 5
-GDELT_DELAY = 6.0  # GDELT erlaubt eine Anfrage je 5 Sekunden.
-FAILS_BEFORE_ALERT = 3
+GDELT_DELAY = 10.0  # GDELT erlaubt eine Anfrage je 5 Sekunden, drosselt aber oft schon früher.
+# So viele Fehlversuche in Folge gelten als Ausfall. Mit den wachsenden Pausen sind das gut eine
+# Stunde, bei GDELT rund zehn Stunden: Der Dienst weist Anfragen regelmäßig vorübergehend ab.
+FAILS_BEFORE_ALERT = 5
+GDELT_FAILS_BEFORE_ALERT = 8
 MAX_BACKOFF = 12 * 3600
 
 
@@ -261,7 +264,8 @@ class Store:
                 "UPDATE sources SET last_error=?,fail_count=?,not_before=? WHERE id=?",
                 (str(error), fails, now + pause, sid),
             )
-            if fails == FAILS_BEFORE_ALERT:
+            gdelt = source["kind"] == "gdelt"
+            if fails == (GDELT_FAILS_BEFORE_ALERT if gdelt else FAILS_BEFORE_ALERT):
                 title = f"Quelle nicht erreichbar: {source['name']}"
                 self._alert_all(c, source, "failure", title, str(error), 0)
 

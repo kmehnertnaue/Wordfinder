@@ -235,7 +235,9 @@ class Fetcher:
         )
         if r.status not in (200, 304):
             raise FetchError(
-                f"Der Server antwortet mit HTTP {r.status}.",
+                "Der Server lehnt gerade weitere Anfragen ab (HTTP 429)."
+                if r.status == 429
+                else f"Der Server antwortet mit HTTP {r.status}.",
                 _retry_after(r.headers.get("retry-after")),
             )
         return r

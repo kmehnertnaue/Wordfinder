@@ -164,18 +164,20 @@ def test_no_spike_without_history_or_from_baseline(store, make, db):
     assert db.all("SELECT * FROM anomalies WHERE watch_id=?", old) == []
 
 
-def test_failures_back_off_and_alert_once(store, make, db):
-    s = make.source()
+@pytest.mark.parametrize(("kind", "limit"), [("feed", 5), ("gdelt", 8)])
+def test_failures_back_off_and_alert_once(store, make, db, kind, limit):
+    s = make.source(kind)
     w = make.watch(sources=[s])
-    for i in range(5):
+    for i in range(limit + 1):
         store.finish(
             make.row("sources", s), [w], NOW, FetchError("kaputt", 9000 if i == 0 else None)
         )
         if i == 0:
             assert make.row("sources", s)["not_before"] == NOW + 9000
-    assert make.row("sources", s)["not_before"] == NOW + 300 * 16
+        failures = db.all("SELECT * FROM anomalies WHERE kind='failure'")
+        assert len(failures) == (i + 1 >= limit)
+    assert make.row("sources", s)["not_before"] == NOW + min(300 * 2**limit, 12 * 3600)
     assert store.due(NOW + 1) == []
-    assert len(db.all("SELECT * FROM anomalies WHERE kind='failure'")) == 1
     store.finish(make.row("sources", s), [w], NOW + 9000, None)
     row = make.row("sources", s)
     assert (row["fail_count"], row["last_error"], row["not_before"]) == (0, None, 0)
