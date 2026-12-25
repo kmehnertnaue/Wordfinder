@@ -41,12 +41,11 @@ MAX_FORM = 200_000
 LOGIN_LIMIT = 5
 LOGIN_WINDOW = 15 * 60
 KINDS = {
-    "gdelt": "Weltweite Nachrichtensuche (GDELT)",
+    "gdelt": "Nachrichtensuche (GDELT)",
     "feed": "RSS-/Atom-Feed",
     "page": "Webseite beobachten",
 }
 LANGUAGES = {
-    "": "Alle Sprachen",
     "german": "Deutsch",
     "english": "Englisch",
     "french": "Französisch",
@@ -138,7 +137,7 @@ def _seed(db: Database) -> None:
         if c.execute("INSERT OR IGNORE INTO meta VALUES('seeded','1')").rowcount:
             c.executemany(
                 "INSERT INTO sources(name,kind,language) VALUES(?,'gdelt',?)",
-                [("Nachrichten weltweit, deutsch", "german"), ("Nachrichten weltweit", "")],
+                [("Nachrichten, deutsch", "german"), ("Nachrichten, englisch", "english")],
             )
 
 

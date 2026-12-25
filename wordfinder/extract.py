@@ -25,6 +25,9 @@ BLOCK_TAGS = frozenset(
     "summary table tbody td tfoot th thead tr ul".split()
 )
 SKIP_TAGS = ("script", "style", "noscript", "template", "svg", "head", "iframe")
+# Die bekanntere DOC-API (doc/doc) durchsucht nur englische Übersetzungen: Deutsche Wörter liefern
+# dort ohne Fehlermeldung nichts. Die Context-API sucht in der Originalsprache, satzweise.
+GDELT_API = "https://api.gdeltproject.org/api/v2/context/context?"
 TRACKING = re.compile(r"^(utm_\w+|fbclid|gclid|dclid|msclkid|mc_[ce]id|wt_mc|at_medium)$", re.I)
 
 
@@ -200,17 +203,16 @@ def gdelt_urls(expression: Expression, language: str) -> list[str]:
     for q in queries:
         if " OR " in q:
             q = f"({q})"
-        if language:
-            q += f" sourcelang:{language}"
         params = {
             "query": q,
             "mode": "artlist",
             "format": "json",
-            "timespan": "3d",
-            "maxrecords": "250",
+            "timespan": "72h",  # mehr bietet die Schnittstelle nicht
+            "maxrecords": "200",
             "sort": "datedesc",
+            "searchlang": language,
         }
-        urls.append("https://api.gdeltproject.org/api/v2/doc/doc?" + urlencode(params))
+        urls.append(GDELT_API + urlencode(params))
     return urls
 
 
@@ -241,5 +243,6 @@ def parse_gdelt(response: Response) -> list[Entry]:
         except ValueError:
             published = None
         title = " ".join(str(a.get("title", "")).split()) or url
-        entries.append(Entry(canonical_url(url), url, title, str(a.get("domain", "")), published))
+        summary = f"{a.get('context') or a.get('sentence') or ''} ({a.get('domain', '')})".strip()
+        entries.append(Entry(canonical_url(url), url, title, summary, published))
     return entries

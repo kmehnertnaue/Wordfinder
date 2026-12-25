@@ -11,7 +11,7 @@ Benachrichtigung lassen sich im laufenden Betrieb ändern.
 
 | Art | Was sie leistet |
 | --- | --- |
-| Nachrichtensuche (GDELT) | Weltweite Nachrichten im Volltext, kostenlos, ohne Anmeldung. Voreingestellt. |
+| Nachrichtensuche (GDELT) | Weltweite Nachrichten im Volltext, je Quelle eine Sprache, kostenlos, ohne Anmeldung. Voreingestellt: Deutsch und Englisch. |
 | RSS-/Atom-Feed | Alles, was eine Seite als Feed anbietet. Mit `{query}` in der Adresse auch Suchergebnisse. |
 | Webseite | Meldet neuen, geänderten und entfernten Text einer Seite. |
 
@@ -62,6 +62,8 @@ aus `.env` sind in [.env.example](.env.example) beschrieben. Statt `WF_ADMIN_PAS
 - Häufungen werden nach etwa vier Tagen Laufzeit erkannt. Das Ändern von Begriffen oder Quellen
   startet den Vergleich neu.
 - Suchdienste kennen kein `*`. Aus `Geotextil*` wird dort die Suche nach `Geotextil`.
+- GDELT blickt 72 Stunden zurück und wird deshalb mindestens täglich abgefragt. „A + B“ verlangt
+  dort beide Begriffe im selben Satz, und die Begriffe müssen in der Sprache der Quelle stehen.
 - `robots.txt`, `Crawl-delay` und `Retry-After` werden beachtet; zwischen zwei Abrufen desselben
   Servers liegen mindestens 2 Sekunden, bei GDELT 10.
 - GDELT ist kostenlos und weist Anfragen zeitweise ab. Wordfinder versucht es dann mit wachsendem

@@ -91,17 +91,18 @@ def queries(urls):
 def test_gdelt_queries():
     urls = extract.gdelt_urls(parse("Geotextil*\nBodenschutz\nDeponie + neue Halde"), "german")
     assert queries(urls) == [
-        '"Deponie" "neue Halde" sourcelang:german',
-        '("Geotextil" OR "Bodenschutz") sourcelang:german',
+        '"Deponie" "neue Halde"',
+        '("Geotextil" OR "Bodenschutz")',
     ]
-    many = extract.gdelt_urls(parse("\n".join(f"Begriff{i}" for i in range(50))), "")
+    assert all("/context/context?" in u and "searchlang=german" in u for u in urls)
+    many = extract.gdelt_urls(parse("\n".join(f"Begriff{i}" for i in range(50))), "german")
     assert len(many) > 1 and all(len(q) < 250 for q in queries(many))
 
 
 def test_leading_wildcard_cannot_be_searched():
     with pytest.raises(extract.UnsearchableTerms):
-        extract.gdelt_urls(parse("*abdichtung"), "")
-    assert len(extract.gdelt_urls(parse("*abdichtung\nDeponie"), "")) == 1
+        extract.gdelt_urls(parse("*abdichtung"), "german")
+    assert len(extract.gdelt_urls(parse("*abdichtung\nDeponie"), "german")) == 1
 
 
 def test_search_feed_urls_are_encoded():
@@ -116,9 +117,12 @@ def test_parse_gdelt():
 
     ok = r(
         '{"articles":[{"url":"https://a.de/x","title":"T  x","domain":"a.de",'
+        '"context":"Satz mit Deponie.",'
         '"seendate":"20261225T101500Z"},{"url":"javascript:1","title":"b"}]}'
     )
-    assert [(e.title, e.published) for e in ok] == [("T x", 1798193700)]
+    assert [(e.title, e.summary, e.published) for e in ok] == [
+        ("T x", "Satz mit Deponie. (a.de)", 1798193700)
+    ]
     assert r("") == [] and r("{}") == []
     with pytest.raises(FetchError, match="too short"):
         r("Your query was too short.")

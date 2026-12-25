@@ -15,7 +15,7 @@ from .config import Settings
 from .db import Database
 from .extract import Entry
 from .matching import normalize, parse, snippet
-from .net import Fetcher, FetchError
+from .net import ConnectionFailed, Fetcher, FetchError, Response
 
 log = logging.getLogger(__name__)
 
@@ -311,6 +311,14 @@ class Store:
             c.execute("DELETE FROM items WHERE last_seen<?", (limit,))
             c.execute("DELETE FROM anomalies WHERE created_at<?", (limit,))
 
+    @staticmethod
+    def _interval(source: sqlite3.Row, watch: sqlite3.Row) -> int:
+        minutes: int = watch["interval_min"]
+        if source["kind"] == "gdelt":
+            # GDELT blickt nur 72 Stunden zurück; seltener abgefragt entstünden Lücken.
+            minutes = min(minutes, 1440)
+        return minutes * 60
+
     def due(self, now: int) -> list[tuple[sqlite3.Row, list[sqlite3.Row]]]:
         """Fällige Quellen mit den Suchläufen, für die sie jetzt abgerufen werden."""
         result = []
@@ -323,7 +331,7 @@ class Store:
             ready = [
                 r
                 for r in links
-                if r["last_run"] is None or r["last_run"] + r["interval_min"] * 60 <= now
+                if r["last_run"] is None or r["last_run"] + self._interval(source, r) <= now
             ]
             if is_search(source):
                 ready = [r for r in ready if r["terms"]]
@@ -424,12 +432,21 @@ class Engine:
         for url in urls:
             if gdelt:
                 # Dokumentierte Programmierschnittstelle; robots.txt richtet sich an Crawler.
-                r = await fetcher.get(url, delay=GDELT_DELAY, robots=False)
+                r = await self._gdelt(fetcher, url)
                 entries = extract.parse_gdelt(r)
             else:
                 r = await fetcher.get(url)
                 entries = await asyncio.to_thread(extract.parse_feed, r)
             await asyncio.to_thread(self.store.ingest, source, entries, int(time.time()), watch)
+
+    async def _gdelt(self, fetcher: Fetcher, url: str) -> Response:
+        """GDELT bricht etwa jede dritte Verbindung ab; der nächste Versuch gelingt meist."""
+        for _ in range(2):
+            try:
+                return await fetcher.get(url, delay=GDELT_DELAY, robots=False)
+            except ConnectionFailed as e:
+                log.info("GDELT: %s", e)
+        return await fetcher.get(url, delay=GDELT_DELAY, robots=False)
 
     async def _direct(
         self, fetcher: Fetcher, source: sqlite3.Row

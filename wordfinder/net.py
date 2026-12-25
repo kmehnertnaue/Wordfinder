@@ -35,6 +35,10 @@ class FetchError(Exception):
         self.retry_after = retry_after
 
 
+class ConnectionFailed(FetchError):
+    """Keine Antwort erhalten; ein baldiger zweiter Versuch kann gelingen."""
+
+
 class BlockedAddress(OSError):
     pass
 
@@ -177,9 +181,9 @@ class Fetcher:
                         r.status, url, bytes(body), {k.lower(): v for k, v in r.headers.items()}
                     )
             except TimeoutError as e:
-                raise FetchError("Zeitüberschreitung beim Abruf.") from e
+                raise ConnectionFailed("Zeitüberschreitung beim Abruf.") from e
             except (aiohttp.ClientError, OSError, ValueError) as e:
-                raise FetchError(f"Verbindung fehlgeschlagen: {type(e).__name__}: {e}") from e
+                raise ConnectionFailed(f"Verbindung fehlgeschlagen: {type(e).__name__}: {e}") from e
             finally:
                 self._host_last[host] = time.monotonic()
 

@@ -3,7 +3,7 @@ from conftest import NOW
 
 from wordfinder.engine import DAY, Engine
 from wordfinder.extract import Entry
-from wordfinder.net import Fetcher, FetchError
+from wordfinder.net import ConnectionFailed, Fetcher, FetchError, Response
 
 
 def entry(n, title="Geotextil Nachricht", published=None, summary=""):
@@ -194,6 +194,14 @@ def test_due_follows_interval_per_watch(store, make):
     assert due == {s: {fast, slow}, g: {fast}}
 
 
+def test_weekly_watch_still_asks_gdelt_daily(store, make):
+    s, g = make.source(), make.source("gdelt", "")
+    w = make.watch(sources=[s, g], interval_min=10080)
+    for x in (s, g):
+        store.finish(make.row("sources", x), [w], NOW, None)
+    assert [src["id"] for src, _ in store.due(NOW + DAY)] == [g]
+
+
 RSS = '<rss version="2.0"><channel><title>x</title>{}</channel></rss>'
 ITEM = "<item><title>{0}</title><link>https://e.org/{0}</link></item>"
 
@@ -230,3 +238,30 @@ def test_full_run_with_real_server(run, settings, db, make, site):
     site.routes["/feed"] = (500, {}, b"")
     run(once())
     assert make.row("sources", s)["last_error"] == "Der Server antwortet mit HTTP 500."
+
+
+@pytest.mark.parametrize(
+    ("errors", "calls", "ok"),
+    [
+        ([ConnectionFailed("x")] * 2, 3, True),
+        ([ConnectionFailed("x")] * 3, 3, False),
+        ([FetchError("HTTP 429")], 1, False),
+    ],
+)
+def test_gdelt_retries_only_broken_connections(run, settings, db, make, errors, calls, ok):
+    s = make.source("gdelt", "", language="german")
+    w = make.watch(sources=[s])
+    left, seen = list(errors), []
+
+    class Fake:
+        async def get(self, url, **kw):
+            seen.append(kw)
+            if left:
+                raise left.pop()
+            return Response(200, url, b'{"articles":[{"url":"https://a.de/1","title":"T"}]}')
+
+    engine = Engine(db, settings)
+    run(engine.run_source(Fake(), make.row("sources", s), [make.row("watches", w)]))
+    assert len(seen) == calls and all(kw["delay"] >= 5 for kw in seen)
+    assert (len(hits(db, w)) == 1) is ok
+    assert (make.row("sources", s)["last_error"] is None) is ok

@@ -6,7 +6,7 @@
   <label>Name <input name="name" value="{{ data.name }}" required maxlength="100"></label>
   {% if data.kind == "gdelt" %}
   <label>Sprache <select name="language">{% for v, l in LANGUAGES.items() %}<option value="{{ v }}"{% if v == data.language %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-  <p class="muted">GDELT durchsucht Nachrichtenseiten weltweit im Volltext, kostenlos und ohne Anmeldung.</p>
+  <p class="muted">GDELT durchsucht Nachrichtenseiten weltweit im Volltext, kostenlos und ohne Anmeldung. Die Suchbegriffe müssen in der gewählten Sprache stehen. Bei „A + B“ müssen beide im selben Satz vorkommen.</p>
   {% else %}
   <label>Adresse <input type="url" name="url" value="{{ data.url }}" required placeholder="https://">
     {% if data.kind == "feed" %}<small>Bietet eine Seite Suchergebnisse als Feed an, setze <code>{query}</code> an die Stelle des Suchworts. Dann wird für jeden Begriff einzeln gesucht.</small>{% endif %}</label>
