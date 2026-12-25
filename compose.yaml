@@ -1,0 +1,25 @@
+services:
+  wordfinder:
+    build: .
+    image: wordfinder:local
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${WF_BIND:-127.0.0.1}:${WF_PUBLIC_PORT:-8080}:8080"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    pids_limit: 128
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  data:

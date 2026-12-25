@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Wordfinder</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/icon.svg">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if csrf %}
+<header>
+  <a class="brand" href="/">Wordfinder</a>
+  <nav>
+    {% for path, label, n in [("/", "Treffer", unseen.hits), ("/auffaelligkeiten", "Auffälligkeiten", unseen.anomalies), ("/suchlaeufe", "Suchläufe", 0), ("/quellen", "Quellen", 0)] %}
+    <a href="{{ path }}"{% if request.url.path == path or (path != "/" and request.url.path.startswith(path)) %} aria-current="page"{% endif %}>{{ label }}{% if n %} <span class="count">{{ n }}</span>{% endif %}</a>
+    {% endfor %}
+  </nav>
+  <form method="post" action="/logout">{{ token() }}<button class="link">Abmelden</button></form>
+</header>
+{% endif %}
+<main>
+{% if csrf and mail_error %}<p class="note bad">E-Mail-Versand gestört, neuer Versuch folgt automatisch. {{ mail_error }}</p>{% endif %}
+{% if csrf and request.query_params.get("ok") %}<p class="note good" role="status">{{ request.query_params.get("ok") }}</p>{% endif %}
+{% if csrf and request.query_params.get("fehler") %}<p class="note bad" role="alert">{{ request.query_params.get("fehler") }}</p>{% endif %}
+{% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

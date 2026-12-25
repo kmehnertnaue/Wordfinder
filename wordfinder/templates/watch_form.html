@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Suchlauf{% endblock %}
+{% block main %}
+<h1>{{ "Suchlauf bearbeiten" if data.id else "Neuer Suchlauf" }}</h1>
+<form method="post" class="form">{{ token() }}
+  <label>Name <input name="name" value="{{ data.name }}" required maxlength="100"></label>
+  <label>Suchbegriffe, einer pro Zeile
+    <textarea name="terms" rows="6" placeholder="Geotextil*&#10;Deponie + Abdichtung">{{ data.terms }}</textarea>
+    <small>Eine Zeile genügt für einen Treffer. „A + B“ verlangt beide Begriffe. „*“ steht für beliebige Wortteile. Groß- und Kleinschreibung ist egal.</small></label>
+  <label>Ausschließen, einer pro Zeile
+    <textarea name="exclude" rows="3">{{ data.exclude }}</textarea>
+    <small>Kommt einer dieser Begriffe vor, ist es kein Treffer.</small></label>
+  <fieldset><legend>Quellen</legend>
+    {% for s in sources %}<label class="check"><input type="checkbox" name="source" value="{{ s.id }}"{% if s.id in chosen %} checked{% endif %}> {{ s.name }} <small>{{ KINDS[s.kind] }}{% if not s.enabled %}, pausiert{% endif %}</small></label>{% endfor %}
+    <small><a href="/quellen">Quellen verwalten</a></small>
+  </fieldset>
+  <label>Abstand <select name="interval_min">{% for v, l in INTERVALS.items() %}<option value="{{ v }}"{% if v == data.interval_min %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <fieldset><legend>Benachrichtigung</legend>
+    {% for v, l in NOTIFY.items() %}<label class="check"><input type="radio" name="notify" value="{{ v }}"{% if v == data.notify %} checked{% endif %}> {{ l }}</label>{% endfor %}
+    {% if not mail_ready %}<small>E-Mails gehen erst hinaus, wenn ein Mailserver eingerichtet ist.</small>{% endif %}
+    <label>Empfänger <input name="recipients" value="{{ data.recipients }}" placeholder="{{ default_mail or 'name@beispiel.de' }}"><small>Mehrere mit Komma trennen.{% if default_mail %} Leer: {{ default_mail }}{% endif %}</small></label>
+    <label>Uhrzeit der täglichen E-Mail <select name="digest_hour">{% for h in range(24) %}<option value="{{ h }}"{% if h == data.digest_hour %} selected{% endif %}>{{ h }} Uhr</option>{% endfor %}</select></label>
+  </fieldset>
+  <fieldset><legend>Auffälligkeiten</legend>
+    <label class="check"><input type="checkbox" name="spike_enabled" value="1"{% if data.spike_enabled %} checked{% endif %}> Ungewöhnliche Häufungen melden</label>
+    <label>Erst ab so vielen Treffern in 24 Stunden <input type="number" name="spike_min" min="2" max="10000" value="{{ data.spike_min }}"></label>
+    <small>Verglichen wird mit dem Durchschnitt der letzten Tage. Das beginnt nach etwa vier Tagen Laufzeit.</small>
+  </fieldset>
+  <div class="buttons"><button class="primary">Speichern</button> <a href="/suchlaeufe">Abbrechen</a></div>
+</form>
+{% endblock %}
