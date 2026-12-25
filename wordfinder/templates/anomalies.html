@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Auffälligkeiten{% endblock %}
+{% block main %}
+<div class="head"><h1>Auffälligkeiten</h1>
+{% if unseen.anomalies %}<form method="post" action="/auffaelligkeiten/gelesen">{{ token() }}<input type="hidden" name="top" value="{{ top }}"><button>Alle als gelesen markieren</button></form>{% endif %}
+</div>
+<p class="muted">Ungewöhnliche Häufungen von Treffern, Änderungen an beobachteten Webseiten und Quellen, die nicht mehr antworten.</p>
+{% if not rows %}<p class="empty">Bisher nichts Auffälliges.</p>{% endif %}
+<ul class="list">
+{% for a in rows %}
+<li class="card{% if a.seen %} seen{% endif %}">
+  <div class="body">
+    <h2>{% if a.url and "{query}" not in a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.title }}</a>{% else %}{{ a.title }}{% endif %}</h2>
+    <p class="meta">{{ a.created_at|when }} · <span class="tag {{ a.kind }}">{{ ANOMALIES[a.kind] }}</span> · {{ a.watch_name }}</p>
+    {% if a.kind == "change" %}<pre>{% for line in a.detail.split("\n") %}<span class="{{ 'add' if line.startswith('+ ') else 'del' if line.startswith('− ') }}">{{ line }}</span>
+{% endfor %}</pre>{% else %}<p>{{ a.detail }}</p>{% endif %}
+  </div>
+  {% if not a.seen %}<form method="post" action="/auffaelligkeiten/gelesen">{{ token() }}<input type="hidden" name="id" value="{{ a.id }}"><button>Gelesen</button></form>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endblock %}

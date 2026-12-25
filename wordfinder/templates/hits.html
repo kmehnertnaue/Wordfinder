@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Treffer{% endblock %}
+{% block main %}
+<div class="head"><h1>Treffer</h1>
+{% if rows and not alle and not q %}<form method="post" action="/treffer/gelesen">{{ token() }}<input type="hidden" name="watch" value="{{ watch }}"><input type="hidden" name="top" value="{{ top }}"><button>Alle als gelesen markieren</button></form>{% endif %}
+</div>
+<form method="get" class="filter">
+  <label>Suchlauf <select name="watch"><option value="">Alle</option>{% for w in watches %}<option value="{{ w.id }}"{% if w.id|string == watch %} selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></label>
+  <label>Text <input type="search" name="q" value="{{ q }}"></label>
+  <label class="check"><input type="checkbox" name="alle" value="1"{% if alle %} checked{% endif %}> auch gelesene</label>
+  <button>Filtern</button>
+</form>
+{% if not watches %}
+<p class="empty">Noch kein Suchlauf angelegt. <a href="/suchlaeufe/neu">Ersten Suchlauf anlegen</a></p>
+{% elif not rows %}
+<p class="empty">{% if alle or q %}Keine passenden Treffer.{% else %}Keine ungelesenen Treffer.{% endif %}</p>
+{% else %}
+<p class="muted">{{ total }} Treffer{% if not alle %}, ungelesen{% endif %}</p>
+<ul class="list">
+{% for h in rows %}
+<li class="card{% if h.seen %} seen{% endif %}">
+  <div class="body">
+    <h2><a href="{{ h.url }}" target="_blank" rel="noopener noreferrer">{{ h.title }}</a></h2>
+    <p class="meta">{{ h.event_at|when }} · {{ h.source_name }} · {{ h.watch_name }}{% if h.duplicates %} · {{ h.duplicates }}× gleichlautend anderswo{% endif %}{% if h.initial %} · <span class="tag" title="War beim ersten Abruf schon vorhanden">Bestand</span>{% endif %}</p>
+    {% if h.snippet %}<p>{{ h.snippet }}</p>{% endif %}
+  </div>
+  {% if not h.seen %}<form method="post" action="/treffer/gelesen">{{ token() }}<input type="hidden" name="id" value="{{ h.id }}"><input type="hidden" name="watch" value="{{ watch }}"><button>Gelesen</button></form>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% if pages > 1 %}<nav class="pager" aria-label="Seiten">
+{% if page > 1 %}<a href="/?{{ query }}&amp;seite={{ page - 1 }}">Zurück</a>{% endif %}
+<span>Seite {{ page }} von {{ pages }}</span>
+{% if page < pages %}<a href="/?{{ query }}&amp;seite={{ page + 1 }}">Weiter</a>{% endif %}
+</nav>{% endif %}
+{% endif %}
+{% endblock %}

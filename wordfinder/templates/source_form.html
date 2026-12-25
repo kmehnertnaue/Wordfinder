@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Quelle{% endblock %}
+{% block main %}
+<h1>{{ KINDS[data.kind] }}{% if data.id %} bearbeiten{% endif %}</h1>
+<form method="post" class="form">{{ token() }}<input type="hidden" name="kind" value="{{ data.kind }}">
+  <label>Name <input name="name" value="{{ data.name }}" required maxlength="100"></label>
+  {% if data.kind == "gdelt" %}
+  <label>Sprache <select name="language">{% for v, l in LANGUAGES.items() %}<option value="{{ v }}"{% if v == data.language %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <p class="muted">GDELT durchsucht Nachrichtenseiten weltweit im Volltext, kostenlos und ohne Anmeldung. Die Suchbegriffe müssen in der gewählten Sprache stehen. Bei „A + B“ müssen beide im selben Satz vorkommen.</p>
+  {% else %}
+  <label>Adresse <input type="url" name="url" value="{{ data.url }}" required placeholder="https://">
+    {% if data.kind == "feed" %}<small>Bietet eine Seite Suchergebnisse als Feed an, setze <code>{query}</code> an die Stelle des Suchworts. Dann wird für jeden Begriff einzeln gesucht.</small>{% endif %}</label>
+  {% endif %}
+  {% if data.kind == "page" %}
+  <label>Nur dieser Bereich (CSS-Selektor, optional) <input name="selector" value="{{ data.selector }}" placeholder="main, #aktuelles"></label>
+  <label>Zeilen ignorieren, die Folgendes enthalten
+    <textarea name="ignore" rows="3" placeholder="Stand:&#10;Besucher">{{ data.ignore }}</textarea>
+    <small>Hilfreich für Datum, Uhrzeit oder Zähler, die sich ständig ändern.</small></label>
+  {% endif %}
+  <div class="buttons"><button class="primary">Speichern</button> <a href="/quellen">Abbrechen</a></div>
+</form>
+{% endblock %}

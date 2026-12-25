@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Suchläufe{% endblock %}
+{% block main %}
+<div class="head"><h1>Suchläufe</h1><a class="button primary" href="/suchlaeufe/neu">Neuer Suchlauf</a></div>
+{% if not rows %}<p class="empty">Ein Suchlauf verbindet Suchbegriffe mit Quellen, einem Abstand und der Art der Benachrichtigung.</p>{% endif %}
+<ul class="list">
+{% for w in rows %}
+<li class="card{% if not w.enabled %} seen{% endif %}">
+  <div class="body">
+    <h2><a href="/suchlaeufe/{{ w.id }}">{{ w.name }}</a>{% if not w.enabled %} <span class="tag">pausiert</span>{% endif %}</h2>
+    <p class="terms">{{ w.terms.split("\n")|join(" · ") if w.terms else "Nur Änderungen an Webseiten" }}</p>
+    <p class="meta">{{ INTERVALS[w.interval_min] }} · {{ NOTIFY[w.notify] }}{% if w.notify == "daily" %} ({{ w.digest_hour }} Uhr){% endif %}</p>
+    <p class="meta">Quellen: {{ w.sources or "keine ausgewählt, der Suchlauf ruht" }}</p>
+    <p class="meta"><a href="/?watch={{ w.id }}&amp;alle=1">{{ w.total }} Treffer</a>, {{ w.unseen }} ungelesen · zuletzt abgefragt: {{ w.last_run|when }}</p>
+  </div>
+  <div class="actions">
+    {% if w.enabled %}{{ action("/suchlaeufe/%d/starten" % w.id, "Jetzt suchen") }}{% endif %}
+    {{ action("/suchlaeufe/%d/schalten" % w.id, "Pausieren" if w.enabled else "Fortsetzen") }}
+    {{ action("/suchlaeufe/%d/loeschen" % w.id, "Löschen", "Suchlauf „%s“ mit allen Treffern löschen?" % w.name, "danger") }}
+  </div>
+</li>
+{% endfor %}
+</ul>
+<h2>E-Mail</h2>
+{% if mail_ready %}
+<form method="post" action="/testmail" class="filter">{{ token() }}<label>Empfänger <input type="email" name="to" placeholder="Standard-Empfänger"></label><button>Test-E-Mail senden</button></form>
+{% else %}<p class="muted">Es ist noch kein Mailserver eingerichtet (WF_SMTP_HOST). Bis dahin stehen alle Treffer nur hier in der Oberfläche.</p>{% endif %}
+{% endblock %}

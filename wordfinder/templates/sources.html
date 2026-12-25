@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Quellen{% endblock %}
+{% block main %}
+<div class="head"><h1>Quellen</h1><div class="buttons">
+<a class="button" href="/quellen/neu?art=feed">Feed hinzufügen</a>
+<a class="button" href="/quellen/neu?art=page">Webseite hinzufügen</a>
+<a class="button" href="/quellen/neu?art=gdelt">Nachrichtensuche hinzufügen</a></div></div>
+<p class="muted">Eine Quelle wird nur abgefragt, wenn ein aktiver Suchlauf sie verwendet.</p>
+<ul class="list">
+{% for s in rows %}
+<li class="card{% if not s.enabled %} seen{% endif %}">
+  <div class="body">
+    <h2><a href="/quellen/{{ s.id }}">{{ s.name }}</a>{% if not s.enabled %} <span class="tag">pausiert</span>{% elif s.last_error %} <span class="tag failure">gestört</span>{% endif %}</h2>
+    <p class="meta">{{ KINDS[s.kind] }}{% if s.kind == "gdelt" %} · {{ LANGUAGES[s.language] }}{% else %} · {{ s.url }}{% endif %}</p>
+    <p class="meta">Verwendet von: {{ s.watches or "keinem Suchlauf" }} · zuletzt erfolgreich: {{ s.last_ok|when }}</p>
+    {% if s.last_error %}<p class="bad">{{ s.last_error }} Nächster Versuch: {{ s.not_before|when }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    {{ action("/quellen/%d/schalten" % s.id, "Pausieren" if s.enabled else "Fortsetzen") }}
+    {{ action("/quellen/%d/loeschen" % s.id, "Löschen", "Quelle „%s“ löschen? Gefundene Treffer bleiben erhalten." % s.name, "danger") }}
+  </div>
+</li>
+{% endfor %}
+</ul>
+{% endblock %}

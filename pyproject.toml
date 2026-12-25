@@ -1,0 +1,43 @@
+[project]
+name = "wordfinder"
+version = "0.1.0"
+description = "Dauerhafter Internet-Monitor für Suchbegriffe und Auffälligkeiten"
+requires-python = ">=3.14"
+dependencies = [
+    "aiohttp>=3.12",
+    "cssselect",
+    "fastapi",
+    "feedparser",
+    "itsdangerous",
+    "jinja2",
+    "lxml",
+    "protego",
+    "python-multipart",
+    "tzdata",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["aiosmtpd", "httpx2", "mypy", "pytest", "ruff", "lxml-stubs", "trustme"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["B008"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+packages = ["wordfinder"]
+check_untyped_defs = true
+[[tool.mypy.overrides]]
+module = ["feedparser", "protego"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
